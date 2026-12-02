@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#142b31" />
+    <title>Lens Comparator</title>
+    <style>
+      :root {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        color: #1b2d33;
+        background: #f2f5f5;
+        line-height: 1.5;
+        --ink: #142b31;
+        --accent: #14665d;
+        --muted: #52666d;
+        --line: #dce5e5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        background: var(--ink);
+        color: white;
+        padding: 24px max(16px, calc((100vw - 1000px) / 2));
+        padding-top: calc(22px + env(safe-area-inset-top));
+      }
+      header h1 {
+        margin: 0;
+        font-size: 27px;
+        letter-spacing: -1px;
+      }
+      header p {
+        color: #c3d4d4;
+        margin: 5px 0 0;
+        font-size: 13px;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 16px 12px 48px;
+      }
+      section {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 12px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 0;
+      }
+      small,
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        font-size: 16px;
+        border: 1px solid #b8c9c9;
+        border-radius: 9px;
+        background: white;
+        color: var(--ink);
+        min-height: 42px;
+        padding: 8px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+        font-size: 14px;
+        min-width: 40px;
+      }
+      button.primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      input,
+      select {
+        width: 100%;
+      }
+      .controls {
+        display: grid;
+        gap: 9px;
+      }
+      .line {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .line select {
+        flex: 1;
+        min-width: 150px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .stat {
+        background: #eff5f4;
+        padding: 10px;
+        border-radius: 9px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .stat b {
+        display: block;
+        font-size: 19px;
+      }
+      .specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .specs div {
+        background: #f5f7f7;
+        padding: 8px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+      .round {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        margin: 7px 0;
+        background: white;
+      }
+      .round .info {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .round .handle {
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: grab;
+        font-size: 23px;
+        padding: 0 8px;
+        align-self: stretch;
+        background: #edf3f2;
+        border: 0;
+      }
+      .gdia-bounds {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .gdia-bounds > div { min-width: 0; }
+      .gdia-bounds input { min-width: 0; width: 100%; font-size: 16px; }
+      .gdia-bounds label { font-size: 12px; margin-bottom: 3px; }
+      .gdia-note { display: block; margin-top: 6px; }
+      .gdia-note.error { color: #a53633; }
+      .round.dragging {
+        opacity: 0.55;
+        border: 2px dashed var(--accent);
+      }
+      .round .move {
+        min-width: 32px;
+        padding: 3px;
+        min-height: 36px;
+      }
+      .round .remove {
+        min-width: 32px;
+        padding: 3px;
+      }
+      .result {
+        border-top: 1px solid var(--line);
+        padding: 12px 0;
+      }
+      .result:first-child {
+        border-top: 0;
+      }
+      .track {
+        height: 9px;
+        background: #e7ecec;
+        border-radius: 12px;
+        overflow: hidden;
+        margin: 9px 0;
+      }
+      .bar {
+        height: 100%;
+        background: var(--accent);
+      }
+      details {
+        margin: 7px 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      ul {
+        padding-left: 19px;
+        margin: 8px 0;
+        font-size: 13px;
+      }
+      li {
+        margin: 5px 0;
+        overflow-wrap: anywhere;
+      }
+      .tablewrap {
+        overflow: auto;
+        max-width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        margin-top: 10px;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 13px;
+        min-width: 100%;
+        width: max-content;
+      }
+      th,
+      td {
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        padding: 9px;
+        max-width: 260px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      th {
+        background: #edf3f2;
+        position: sticky;
+        top: 0;
+      }
+      td:first-child,
+      th:first-child {
+        position: sticky;
+        left: 0;
+        background: #f7fafa;
+        max-width: 175px;
+        min-width: 130px;
+      }
+      td.no {
+        color: #a53633;
+      }
+      td.yes {
+        color: #14665d;
+      }
+      td.unknown {
+        color: #737373;
+      }
+      .error {
+        color: #a53633;
+      }
+      #rounds {
+        margin: 9px 0;
+      }
+      #status {
+        margin-top: 9px;
+      }
+      #baseName {
+        font-size: 16px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 0 5px;
+      }
+      @media (min-width: 720px) {
+        .specs {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .controls {
+          grid-template-columns: 1fr 2fr;
+        }
+      }
+      @media (max-width: 380px) {
+        section {
+          padding: 11px;
+        }
+        .round .handle {
+          padding: 0 4px;
+        }
+        .round .move,
+        .round .remove {
+          min-width: 27px;
+        }
+        .stats .stat {
+          padding: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Lens Comparator</h1>
+      <p>렌즈 물성 · 라운드별 교집합 비교</p>
+      <p id="status" role="status">데이터 불러오는 중…</p>
+    </header>
+    <main id="main" hidden>
+      <section>
+        <h2>01 / 기준 렌즈</h2>
+        <div class="controls">
+          <div>
+            <label for="search">제품 검색</label
+            ><input
+              id="search"
+              placeholder="브랜드, 시리즈, 색상"
+              autocomplete="off"
+            />
+          </div>
+          <div>
+            <label for="base">기준 제품 선택</label
+            ><select id="base"></select>
+          </div>
+        </div>
+        <p id="baseName"></p>
+        <div id="specs" class="specs"></div>
+        <details>
+          <summary>기준 제품 전체 데이터</summary>
+          <div id="allSpecs" class="specs"></div>
+        </details>
+      </section>
+      <section>
+        <h2>02 / 비교 라운드</h2>
+        <p class="muted">
+          ≡ 손잡이를 누른 채 위아래로 이동하세요. ↑ ↓ 버튼으로도 변경할 수
+          있습니다. 기준 제품은 후보에서 제외합니다.
+        </p>
+        <div class="line">
+          <select id="field" aria-label="비교 항목"></select
+          ><button id="add" class="primary">추가</button>
+        </div>
+        <div id="rounds"></div>
+        <div class="line">
+          <button id="reset">기본 조건</button
+          ><button id="clear">전체 삭제</button>
+        </div>
+        <p class="muted">
+          그래픽 직경(GDIA)만 최소·최대 범위를 지정할 수 있습니다. 두 칸을 비우면 기준 렌즈와 동일한 값을 비교합니다. 다른 숫자는 정확히 비교하고, 문자는 앞뒤 공백 및 연속 공백을 정리하여
+          비교합니다. 소재는 등록된 한영 동의어를 통일합니다. 허가번호는 공백과 마지막 '호'를 무시합니다. 범위·원재료는
+          문자열 전체가 같은지 비교합니다. 미확인 값은 통과하지 않습니다.
+        </p>
+      </section>
+      <section>
+        <h2>03 / 생존 현황</h2>
+        <div id="stats" class="stats"></div>
+        <div id="results"></div>
+      </section>
+      <section>
+        <h2>04 / 최종 생존 제품</h2>
+        <div class="line">
+          <span id="finalCount" class="muted"></span
+          ><button id="csv">CSV 다운로드</button>
+        </div>
+        <div id="finalTable"></div>
+      </section>
+      <section>
+        <h2>05 / 전체 후보 일치율 순위</h2>
+        <p class="muted">
+          누락된 항목도 전체 조건 수에 포함합니다. 동일률은 누락 수가 적은
+          순으로 표시합니다.
+        </p>
+        <div id="rankTable"></div>
+      </section>
+      <footer>
+        원본 판매 정보와 허가 기술자료는 독립적으로 비교됩니다. 허가번호 일치가
+        개별 도수·설계·착용감 동일성을 보장하지 않습니다. 데이터는 접속 시
+        서버에서 읽으며 앱 자체는 기기 저장소에 기록하지 않습니다.
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const el = (tag, txt, cls) => {
+        const n = document.createElement(tag);
+        if (txt !== undefined) n.textContent = txt;
+        if (cls) n.className = cls;
+        return n;
+      };
+      const empty = (v) =>
+        v == null ||
+        (typeof v === "string" &&
+          (!v.trim() ||
+            /^(?:[-–—]+|nan|none|null|n\/?a|미확인|미기재|미상|원문 잘림|원문 누락|정보 없음|확인 불가|자료 없음)(?:\s*\([^)]*\))?$/i.test(
+              v.trim(),
+            )));
+      const fmt = (v) => (empty(v) ? "미확인" : String(v));
+      const permit = new Set(["품목허가번호", "기술자료_연결허가번호"]);
+      const materialFields = new Set(["소재", "MFDS_소재분류"]);
+      const materialKey = (v) => String(v).normalize("NFKC")
+        .trim().toLowerCase().replace(/[\s+·_\-‐‑–—]/g, "");
+      const materialAliases = new Map();
+      for (const [standard, aliases] of [
+        ["PC Hydrogel", ["PC 하이드로겔", "PC Hydrogel"]],
+        ["Hydrogel", ["하이드로겔", "Hydrogel"]],
+        ["Silicone Hydrogel", ["실리콘 하이드로겔", "Silicone Hydrogel", "Si-Hy"]],
+        ["PC Silicone Hydrogel", ["PC 실리콘 하이드로겔", "PC+Silicone Hydrogel"]],
+        ["MPC", ["MPC"]],
+        ["HEMA", ["HEMA", "헤마"]],
+        ["MPC+HEMA", ["MPC+HEMA", "HEMA+MPC"]],
+        ["Etafilcon A", ["Etafilcon A", "에타필콘 A", "에타필콘에이"]],
+        ["Puscon", ["Puscon", "퍼스콘", "Puscon (퍼스콘)", "퍼스콘 (Puscon)"]],
+      ]) {
+        for (const alias of [standard, ...aliases]) {
+          materialAliases.set(materialKey(alias), standard);
+        }
+      }
+      const normalize = (v, k) => {
+        if (empty(v)) return null;
+        if (typeof v === "number") return permit.has(k) ? null : v;
+        let s = String(v).normalize("NFC").trim().replace(/\s+/g, " ");
+        if (permit.has(k)) {
+          s = s.replace(/\s+/g, "").replace(/호$/, "");
+          if (!/^(제허|수허|제인|수인|제신|수신)\d+-\d+$/.test(s)) return null;
+        }
+        if (materialFields.has(k)) {
+          return materialAliases.get(materialKey(s)) ?? s;
+        }
+        return s;
+      };
+      // Only GDIA supports optional user-defined bounds.
+      const GDIA = "GDIA_mm";
+      let gdiaMin = "", gdiaMax = "";
+      function gdiaNumber(v) {
+        if (empty(v)) return null;
+        const s = String(v).trim();
+        if (!/^\d+(?:\.\d+)?$|^\.\d+$/.test(s)) return null;
+        const n = Number(s);
+        return Number.isFinite(n) && n >= 0 ? n : null;
+      }
+      function gdiaRange() {
+        const min = gdiaNumber(gdiaMin), max = gdiaNumber(gdiaMax);
+        return {
+          active: gdiaMin !== "" || gdiaMax !== "",
+          min, max,
+          invalid: (gdiaMin !== "" && min === null) ||
+            (gdiaMax !== "" && max === null) ||
+            (min !== null && max !== null && min > max)
+        };
+      }
+      function gdiaCondition(ref) {
+        const r = gdiaRange();
+        if (!r.active) return "= " + fmt(ref[GDIA]) + " (기준 렌즈)";
+        if (r.invalid) return "범위 입력 오류 — 숫자 및 최소·최대 순서 확인";
+        if (r.min !== null && r.max !== null) return `${r.min} 이상 ~ ${r.max} 이하 (mm)`;
+        return r.min !== null ? `${r.min} 이상 (mm)` : `${r.max} 이하 (mm)`;
+      }
+      const compare = (a, b, k) => {
+        if (k === GDIA) {
+          const r = gdiaRange();
+          if (r.active) {
+            if (r.invalid) return "unknown";
+            const n = gdiaNumber(b[k]);
+            if (n === null) return "unknown";
+            return (r.min !== null && n < r.min) || (r.max !== null && n > r.max) ? "no" : "yes";
+          }
+        }
+        let x = normalize(a[k], k), y = normalize(b[k], k);
+        return x === null || y === null ? "unknown" : x === y ? "yes" : "no";
+      };
+      const labels = {
+        함수율_pct: "함수율 (판매, %)",
+        DIA_mm: "DIA (전체 직경, mm)",
+        GDIA_mm: "GDIA (그래픽 직경, mm)",
+        BC_mm: "BC (베이스커브, mm)",
+        윙크_vendor: "윙크 제조사",
+        MFDS_함수율_pct: "허가 함수율 (%)",
+        "MFDS_Dk_mmHg_1e-11": "허가 Dk (10⁻¹¹)",
+        MFDS_CT_0D_mm: "허가 중심두께 0D (mm)",
+        "MFDS_Dkt_0D_1e-9_계산": "허가 Dk/t 0D (계산)",
+        MFDS_CT_min_mm: "허가 중심두께 최소 (mm)",
+        MFDS_CT_max_mm: "허가 중심두께 최대 (mm)",
+        MFDS_소재분류: "허가 소재분류",
+        MFDS_원재료_요약: "허가 원재료 요약",
+        MFDS_BC_mm: "허가 BC (mm)",
+        MFDS_DIA_mm: "허가 DIA (mm)",
+        MFDS_ET_mm: "허가 가장자리 두께 (mm)",
+        MFDS_OZ_mm: "허가 광학부 직경 (mm)",
+      };
+      const label = (k) => labels[k] || k;
+      const title = (p) =>
+        [p["브랜드"], p["시리즈"], p["색상명"]]
+          .filter((x) => !empty(x))
+          .join(" / ");
+      const defaults = [
+        "DIA_mm",
+        "BC_mm",
+        "소재",
+        "함수율_pct",
+        "기술자료_연결허가번호",
+      ];
+      let products = [],
+        columns = [],
+        base = 0,
+        rounds = [],
+        final = [],
+        drag = null;
+      function choices() {
+        let q = $("search").value.trim().toLowerCase();
+        let sel = $("base");
+        sel.replaceChildren();
+        let ids = products
+          .map((p, i) => i)
+          .filter((i) => title(products[i]).toLowerCase().includes(q));
+        if (!ids.includes(base)) ids.unshift(base);
+        for (let i of ids) {
+          let op = el(
+            "option",
+            title(products[i]) +
+              (i === base && !title(products[i]).toLowerCase().includes(q)
+                ? " (현재 기준)"
+                : ""),
+          );
+          op.value = i;
+          sel.append(op);
+        }
+        sel.value = String(base);
+      }
+      function specs() {
+        let p = products[base];
+        $("baseName").textContent = title(p);
+        for (let [id, keys] of [
+          [
+            "specs",
+            [
+              "소재",
+              "함수율_pct",
+              "DIA_mm",
+              "GDIA_mm",
+              "BC_mm",
+              "착용주기",
+              "윙크_vendor",
+              "기술자료_연결허가번호",
+            ],
+          ],
+          ["allSpecs", columns],
+        ]) {
+          let box = $(id);
+          box.replaceChildren();
+          for (let k of keys.filter((k) => columns.includes(k))) {
+            let d = el("div");
+            d.append(el("small", label(k)), el("div", fmt(p[k])));
+            box.append(d);
+          }
+        }
+      }
+      function fields() {
+        let sel = $("field"),
+          old = sel.value;
+        sel.replaceChildren();
+        for (let k of columns.filter((k) => !rounds.includes(k))) {
+          let op = el("option", label(k));
+          op.value = k;
+          sel.append(op);
+        }
+        if ([...sel.options].some((o) => o.value === old)) sel.value = old;
+        $("add").disabled = !sel.options.length;
+      }
+      function move(i, j) {
+        if (j < 0 || j >= rounds.length) return;
+        let [v] = rounds.splice(i, 1);
+        rounds.splice(j, 0, v);
+        render();
+      }
+      function roundUI() {
+        fields();
+        let box = $("rounds");
+        box.replaceChildren();
+        for (let [i, k] of rounds.entries()) {
+          let row = el("div", undefined, "round");
+          row.dataset.key = k;
+          let handle = el("button", "≡", "handle");
+          handle.setAttribute("aria-label", "라운드 순서 드래그");
+          handle.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            drag = { key: k, id: e.pointerId, row };
+            handle.setPointerCapture(e.pointerId);
+            row.classList.add("dragging");
+          });
+          handle.addEventListener("pointermove", (e) => {
+            if (!drag || drag.id !== e.pointerId) return;
+            let r = drag.row;
+            let others = [...box.children].filter((x) => x !== r);
+            let target = others.find(
+              (x) =>
+                e.clientY <
+                x.getBoundingClientRect().top +
+                  x.getBoundingClientRect().height / 2,
+            );
+            if (
+              target !== r.nextElementSibling &&
+              !(target === undefined && r === box.lastElementChild)
+            ) {
+              if (target) box.insertBefore(r, target);
+              else box.append(r);
+              try {
+                handle.setPointerCapture(e.pointerId);
+              } catch {}
+            }
+            if (e.clientY < 70) window.scrollBy(0, -12);
+            else if (e.clientY > innerHeight - 70) window.scrollBy(0, 12);
+          });
+          let finish = () => {
+            if (!drag) return;
+            rounds = [...box.children].map((x) => x.dataset.key);
+            drag = null;
+            render();
+          };
+          handle.addEventListener("pointerup", finish);
+          handle.addEventListener("pointercancel", finish);
+          let info = el("div", undefined, "info");
+          info.append(
+            el("small", `ROUND ${i + 1}`),
+            el("h3", label(k)),
+            el("small", fmt(products[base][k])),
+          );
+          if (k === GDIA) {
+            const bounds = el("div", undefined, "gdia-bounds");
+            const note = el("small", undefined, "gdia-note");
+            note.setAttribute("aria-live", "polite");
+            for (const [side, caption, value] of [
+              ["min", "이상 (mm)", gdiaMin],
+              ["max", "이하 (mm)", gdiaMax]
+            ]) {
+              const group = el("div");
+              const input = el("input");
+              input.id = "gdia-" + side;
+              input.type = "text";
+              input.inputMode = "decimal";
+              input.placeholder = side === "min" ? "최소" : "최대";
+              input.autocomplete = "off";
+              input.value = value;
+              const captionEl = el("label", caption);
+              captionEl.htmlFor = input.id;
+              group.append(captionEl, input);
+              bounds.append(group);
+              input.addEventListener("input", () => {
+                if (side === "min") gdiaMin = input.value.trim();
+                else gdiaMax = input.value.trim();
+                refreshNote();
+                results();
+              });
+            }
+            function refreshNote() {
+              note.textContent = "적용: " + gdiaCondition(products[base]);
+              note.classList.toggle("error", gdiaRange().invalid);
+              for (const input of bounds.querySelectorAll("input")) {
+                input.setAttribute("aria-invalid", String(gdiaRange().invalid));
+              }
+            }
+            info.append(bounds, note);
+            refreshNote();
+          }
+          let up = el("button", "↑", "move"),
+            down = el("button", "↓", "move"),
+            rm = el("button", "×", "remove");
+          up.disabled = i === 0;
+          down.disabled = i === rounds.length - 1;
+          up.onclick = () => move(i, i - 1);
+          down.onclick = () => move(i, i + 1);
+          rm.onclick = () => {
+            if (k === GDIA) gdiaMin = gdiaMax = "";
+            rounds.splice(i, 1);
+            render();
+          };
+          rm.setAttribute("aria-label", "라운드 삭제");
+          row.append(handle, info, up, down, rm);
+          box.append(row);
+        }
+      }
+      function materialMatchNote(p, k) {
+        if (!materialFields.has(k)) return "";
+        const ref = products[base];
+        if (compare(ref, p, k) !== "yes" || ref[k] === p[k]) return "";
+        return " (표기 통일: " + normalize(p[k], k) + ")";
+      }
+      function list(titleText, items, k) {
+        let d = el("details");
+        d.append(el("summary", `${titleText} · ${items.length}개`));
+        if (!items.length) d.append(el("p", "해당 없음", "muted"));
+        else {
+          let ul = el("ul");
+          for (let p of items)
+            ul.append(el("li", title(p) + (k ? " — " + fmt(p[k]) + materialMatchNote(p, k) : "")));
+          d.append(ul);
+        }
+        return d;
+      }
+      function table(target, items, rank = false) {
+        let box = $(target);
+        box.replaceChildren();
+        if (!items.length) {
+          box.append(el("p", "해당 제품 없음", "muted"));
+          return;
+        }
+        let wrap = el("div", undefined, "tablewrap"),
+          t = el("table"),
+          head = el("thead"),
+          tr = el("tr");
+        for (let name of [
+          "제품",
+          ...(rank ? ["일치", "미확인"] : []),
+          ...rounds.map(label),
+        ])
+          tr.append(el("th", name));
+        head.append(tr);
+        t.append(head);
+        let body = el("tbody");
+        for (let item of items) {
+          let p = rank ? item.p : item;
+          let r = el("tr");
+          r.append(el("td", title(p)));
+          if (rank)
+            r.append(
+              el("td", `${item.y}/${rounds.length}`),
+              el("td", String(item.u)),
+            );
+          for (let k of rounds) {
+            let c = compare(products[base], p, k);
+            r.append(el("td", fmt(p[k]) + materialMatchNote(p, k), c));
+          }
+          body.append(r);
+        }
+        t.append(body);
+        wrap.append(t);
+        box.append(wrap);
+      }
+      function results() {
+        let ref = products[base],
+          all = products.filter((_, i) => i !== base),
+          live = all.slice(),
+          box = $("results");
+        box.replaceChildren();
+        for (let [i, k] of rounds.entries()) {
+          let before = live,
+            alone = all.filter((p) => compare(ref, p, k) === "yes"),
+            no = before.filter((p) => compare(ref, p, k) === "no"),
+            unk = before.filter((p) => compare(ref, p, k) === "unknown");
+          live = before.filter((p) => compare(ref, p, k) === "yes");
+          let d = el("div", undefined, "result");
+          d.append(
+            el("h3", `${i + 1}. ${label(k)} ${k === GDIA ? gdiaCondition(ref) : "= " + fmt(ref[k])}`),
+            el(
+              "small",
+              `${before.length} → ${live.length} 생존 · 불일치 ${no.length} · 미확인 ${unk.length}`,
+            ),
+          );
+          let track = el("div", undefined, "track"),
+            bar = el("div", undefined, "bar");
+          bar.style.width = `${all.length ? (100 * live.length) / all.length : 0}%`;
+          track.append(bar);
+          d.append(
+            track,
+            list("누적 생존", live, k),
+            list("이 조건만 일치", alone, k),
+            list("이번 라운드 불일치 탈락", no, k),
+            list("이번 라운드 미확인 탈락", unk, k),
+          );
+          box.append(d);
+        }
+        final = live;
+        let st = $("stats");
+        st.replaceChildren();
+        for (let [n, v] of [
+          ["전체 후보", all.length],
+          ["최종 생존", live.length],
+          [
+            "누적 생존율",
+            all.length
+              ? `${((100 * live.length) / all.length).toFixed(1)}%`
+              : "0%",
+          ],
+        ]) {
+          let d = el("div", undefined, "stat");
+          d.append(el("small", n), el("b", String(v)));
+          st.append(d);
+        }
+        $("finalCount").textContent = `기준 제외 ${live.length}개`;
+        $("csv").disabled = !live.length;
+        table("finalTable", live);
+        let rank = all
+          .map((p) => ({
+            p,
+            y: rounds.filter((k) => compare(ref, p, k) === "yes").length,
+            u: rounds.filter((k) => compare(ref, p, k) === "unknown").length,
+          }))
+          .sort((a, b) => b.y - a.y || a.u - b.u);
+        table("rankTable", rank, true);
+      }
+      function render() {
+        roundUI();
+        results();
+      }
+      $("search").oninput = choices;
+      $("base").onchange = () => {
+        base = Number($("base").value);
+        specs();
+        render();
+      };
+      $("add").onclick = () => {
+        let k = $("field").value;
+        if (k && !rounds.includes(k)) {
+          rounds.push(k);
+          render();
+        }
+      };
+      $("reset").onclick = () => {
+        gdiaMin = gdiaMax = "";
+        rounds = defaults.filter((k) => columns.includes(k));
+        render();
+      };
+      $("clear").onclick = () => {
+        gdiaMin = gdiaMax = "";
+        rounds = [];
+        render();
+      };
+      $("csv").onclick = () => {
+        const esc = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        let keys = [
+          ...new Set(["브랜드", "시리즈", "색상명", ...rounds, ...columns]),
+        ];
+        let csv = [
+          keys.map(esc).join(","),
+          ...final.map((p) =>
+            keys
+              .map((k) => {
+                let v = p[k];
+                if (typeof v === "string" && /^[=+@\-\t\r]/.test(v))
+                  v = "'" + v;
+                return esc(v);
+              })
+              .join(","),
+          ),
+        ].join("\r\n");
+        let url = URL.createObjectURL(
+            new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
+          ),
+          a = el("a");
+        a.href = url;
+        a.download = "lens-survivors.csv";
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      (async () => {
+        try {
+          let r = await fetch("./lenses.json", { cache: "no-store" });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          let data = await r.json();
+          products = data.products;
+          columns = data.columns;
+          if (
+            !Array.isArray(products) ||
+            !products.length ||
+            !Array.isArray(columns)
+          )
+            throw new Error("데이터 구조 오류");
+          rounds = defaults.filter((k) => columns.includes(k));
+          $("status").textContent =
+            `${products.length}개 제품 · ${columns.length}개 항목 · 갱신 ${String(
+              data.updated_at || "",
+            )
+              .slice(0, 16)
+              .replace("T", " ")}`;
+          choices();
+          specs();
+          render();
+          $("main").hidden = false;
+        } catch (e) {
+          $("status").textContent =
+            "lenses.json 읽기 실패: " +
+            e.message +
+            " / HTML을 더블클릭하지 말고 HTTP 서버로 접속하세요.";
+        }
+      })();
+    </script>
+  </body>
+</html>
